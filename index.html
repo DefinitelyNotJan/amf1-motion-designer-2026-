@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Jan Lönnqvist · Motion Graphics Designer · Aston Martin F1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #050505;
+    --racing-green: #006F62;
+    --racing-dim: #00594F;
+    --lime: #CEDC00;
+    --text: #ffffff;
+    --text-dim: rgba(255,255,255,0.55);
+    --text-muted: rgba(255,255,255,0.25);
+    --border: rgba(255,255,255,0.06);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter Tight', -apple-system, sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+#scroll-spacer { height: 1200vh; }
+
+#sketchfab-wrap {
+    position: fixed; inset: 0; z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+}
+#sketchfab-wrap.loaded { opacity: 1; }
+#sketchfab-wrap iframe {
+    width: 100%; height: 100%; border: none;
+    pointer-events: none;
+}
+
+#fx-canvas {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+}
+
+.cursor {
+    position: fixed; width: 24px; height: 24px;
+    border: 1.5px solid var(--racing-green);
+    border-radius: 50%; pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s, height 0.3s, background 0.3s, border-color 0.3s;
+    mix-blend-mode: difference;
+}
+.cursor.hover { width: 64px; height: 64px; background: rgba(0,111,98,0.08); border-color: var(--racing-green); }
+.cursor-dot {
+    position: fixed; width: 5px; height: 5px; background: var(--racing-green);
+    border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%);
+}
+
+/* ── LOADER ── */
+#loader {
+    position: fixed; inset: 0; background: var(--bg); z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    transition: opacity 0.8s ease, visibility 0.8s;
+}
+#loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-logo {
+    font-family: 'Montserrat', sans-serif; font-size: 28px; font-weight: 900;
+    letter-spacing: 0.15em; color: var(--racing-green);
+    animation: loaderPulse 1.5s ease-in-out infinite;
+}
+.loader-bar { width: 120px; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+.loader-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--racing-green), var(--lime)); transition: width 0.3s; }
+
+nav {
+    position: fixed; top: 0; left: 0; right: 0; padding: 28px 48px;
+    display: flex; justify-content: space-between; align-items: center; z-index: 100;
+}
+.nav-logo { display: flex; align-items: center; gap: 14px; }
+.nav-logo svg { height: 28px; width: auto; }
+.nav-logo span { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.nav-links { display: flex; gap: 36px; }
+.nav-links a {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); text-decoration: none; transition: color 0.3s; cursor: none;
+}
+.nav-links a:hover { color: var(--racing-green); }
+
+.zone {
+    position: fixed; z-index: 50; pointer-events: none; opacity: 0;
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.zone.active { opacity: 1; pointer-events: auto; }
+
+.zone-hero { bottom: 14vh; left: 6vw; max-width: 600px; transform: translateY(40px); }
+.zone-hero.active { transform: translateY(0); }
+.hero-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--racing-green); margin-bottom: 20px; display: flex; align-items: center; gap: 14px;
+}
+.hero-label::before { content: ''; width: 36px; height: 1.5px; background: linear-gradient(90deg, var(--racing-green), var(--racing-dim)); }
+.hero-name {
+    font-family: 'Montserrat', sans-serif; font-size: clamp(56px, 10vw, 110px);
+    font-weight: 900; line-height: 0.88; letter-spacing: -0.04em; margin-bottom: 24px;
+}
+.hero-name .outline { -webkit-text-stroke: 1.5px var(--text); -webkit-text-fill-color: transparent; }
+.hero-role { font-size: 15px; font-weight: 400; color: var(--text-dim); line-height: 1.7; max-width: 440px; }
+.hero-role strong { color: var(--text); font-weight: 500; }
+
+.zone-side { top: 50%; max-width: 440px; transform: translateY(-50%); }
+.zone-side.left { left: 6vw; transform: translateY(-50%) translateX(-60px); text-align: left; }
+.zone-side.left.active { transform: translateY(-50%) translateX(0); }
+.zone-side.right { right: 6vw; text-align: right; transform: translateY(-50%) translateX(60px); }
+.zone-side.right.active { transform: translateY(-50%) translateX(0); }
+
+.zone-label {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.25em; text-transform: uppercase;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 12px;
+}
+.zone-side.left .zone-label { justify-content: flex-start; }
+.zone-side.right .zone-label { justify-content: flex-end; }
+.zone-label::before { content: ''; width: 24px; height: 1px; }
+.zone-label.grn { color: var(--racing-green); }
+.zone-label.grn::before { background: var(--racing-green); }
+.zone-label.lm { color: var(--lime); }
+.zone-label.lm::before { background: var(--lime); }
+.zone-label.dim { color: var(--racing-dim); }
+.zone-label.dim::before { background: var(--racing-dim); }
+.zone-label.grad { background: linear-gradient(90deg, var(--racing-green), var(--lime)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.zone-label.grad::before { background: linear-gradient(90deg, var(--racing-green), var(--lime)); }
+
+.zone-title {
+    font-family: 'Montserrat', sans-serif; font-size: clamp(28px, 4vw, 48px);
+    font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 16px;
+}
+.zone-text { font-size: 14px; font-weight: 400; color: var(--text-dim); line-height: 1.8; }
+.zone-text .hl { color: var(--text); font-weight: 500; }
+.zone-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.zone-side.left .zone-tags { justify-content: flex-start; }
+.zone-side.right .zone-tags { justify-content: flex-end; }
+.tag {
+    padding: 8px 16px; font-size: 11px; font-weight: 500; letter-spacing: 0.02em;
+    border-radius: 100px; border: 1px solid var(--border); color: var(--text-dim); transition: all 0.3s;
+}
+.tag:hover { border-color: var(--racing-green); color: var(--racing-green); }
+.tag.grn { border-color: rgba(0,111,98,0.3); color: var(--racing-green); }
+.tag.lm { border-color: rgba(206,220,0,0.3); color: var(--lime); }
+.zone-period { font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.04em; margin-bottom: 6px; }
+
+.zone-cta { top: 50%; left: 50%; transform: translate(-50%, -50%) translateY(40px); text-align: center; max-width: 560px; }
+.zone-cta.active { transform: translate(-50%, -50%) translateY(0); }
+.cta-title {
+    font-family: 'Montserrat', sans-serif; font-size: clamp(40px, 6vw, 72px);
+    font-weight: 900; letter-spacing: -0.03em; line-height: 1; margin-bottom: 16px;
+}
+.cta-title .grad { background: linear-gradient(135deg, var(--racing-green), var(--lime)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.cta-text { font-size: 15px; color: var(--text-dim); line-height: 1.7; margin-bottom: 36px; }
+.cta-buttons { display: flex; gap: 14px; justify-content: center; }
+.btn {
+    padding: 15px 32px; font-size: 11px; font-weight: 600; font-family: inherit;
+    letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+    border-radius: 6px; transition: all 0.3s; cursor: none;
+}
+.btn-primary { background: linear-gradient(135deg, var(--racing-green), var(--racing-dim)); color: var(--text); border: none; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,111,98,0.3); }
+.btn-secondary { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--racing-green); color: var(--racing-green); }
+
+.progress-bar { position: fixed; top: 0; left: 0; height: 2px; background: linear-gradient(90deg, var(--racing-green), var(--lime)); z-index: 101; width: 0%; transition: width 0.1s; }
+.zone-marker { position: fixed; right: 48px; bottom: 48px; font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); z-index: 100; }
+.zone-marker .num { color: var(--racing-green); margin-right: 10px; font-weight: 600; }
+.scroll-hint {
+    position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--text-muted); z-index: 100; opacity: 1; transition: opacity 0.5s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.scroll-hint.hidden { opacity: 0; }
+.scroll-line { width: 1px; height: 32px; background: linear-gradient(to bottom, var(--racing-green), transparent); animation: scrollPulse 2s infinite; }
+@keyframes scrollPulse { 0%, 100% { opacity: 0.3; transform: scaleY(0.6); } 50% { opacity: 1; transform: scaleY(1); } }
+
+.glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; filter: blur(120px); }
+.glow-1 { width: 500px; height: 500px; background: rgba(0,111,98,0.05); top: -10%; right: -5%; }
+.glow-2 { width: 400px; height: 400px; background: rgba(206,220,0,0.03); bottom: -10%; left: -5%; }
+
+@media (max-width: 768px) {
+    body { cursor: auto; }
+    .cursor, .cursor-dot { display: none; }
+    nav { padding: 20px 24px; }
+    .nav-links { display: none; }
+    .zone-hero { left: 5vw; right: 5vw; bottom: 10vh; }
+    .zone-side { max-width: 85vw; }
+    .zone-side.left { left: 5vw; }
+    .zone-side.right { right: 5vw; }
+    .zone-marker { right: 24px; bottom: 24px; }
+    .cta-buttons { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-logo">AMF1</div>
+    <div class="loader-bar"><div class="loader-bar-fill" id="loaderFill"></div></div>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div id="sketchfab-wrap">
+    <iframe id="api-frame" allow="autoplay; fullscreen; xr-spatial-tracking"
+        src="https://sketchfab.com/models/f5a0857ec80348d3862bba818f91a94d/embed?autospin=0.15&autostart=1&transparent=1&ui_controls=0&ui_infos=0&ui_inspector=0&ui_stop=0&ui_watermark=0&ui_watermark_link=0&ui_ar=0&ui_help=0&ui_settings=0&ui_vr=0&ui_fullscreen=0&ui_annotations=0&ui_hint=0&ui_color=006F62&camera=0&preload=1&scrollwheel=0&dnt=1">
+    </iframe>
+</div>
+
+<canvas id="fx-canvas"></canvas>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav>
+    <div class="nav-logo">
+        <svg viewBox="0 0 200 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="0" y="32" font-family="Montserrat, sans-serif" font-weight="900" font-size="28" fill="white" letter-spacing="0.08em">AMF1</text>
+        </svg>
+        <span>· Silverstone</span>
+    </div>
+    <div class="nav-links">
+        <a href="#" onclick="scrollToZone(0);return false;">Start</a>
+        <a href="#" onclick="scrollToZone(5);return false;">Experience</a>
+        <a href="#" onclick="scrollToZone(9);return false;">Contact</a>
+    </div>
+</nav>
+
+<!-- Zone 0: Hero -->
+<div class="zone zone-hero active" data-zone="0">
+    <div class="hero-label">Motion Graphics Designer</div>
+    <h1 class="hero-name">JAN<br><span class="outline">LÖNNQVIST</span></h1>
+    <p class="hero-role">10+ years bringing brands to life through <strong>motion, 3D, and visual storytelling</strong>. From campaign key visuals across 40+ countries to animation and video production. Building visual languages that move at the speed of F1.</p>
+</div>
+
+<!-- Zone 1: Motion & 3D Fit -->
+<div class="zone zone-side left" data-zone="1">
+    <div class="zone-label grn">Motion Design</div>
+    <h2 class="zone-title">Visual<br>Velocity</h2>
+    <p class="zone-text">A decade of creating <span class="hl">motion graphics, animation, and visual content</span> across global brands. From concept and moodboard through final delivery across digital, social, events, and experiential. The technical craft and creative vision AMF1's Creative team needs to push boundaries.</p>
+    <div class="zone-tags">
+        <span class="tag grn">After Effects</span>
+        <span class="tag grn">Premiere Pro</span>
+        <span class="tag">Cinema 4D</span>
+        <span class="tag">Blender</span>
+    </div>
+</div>
+
+<!-- Zone 2: GLS Group -->
+<div class="zone zone-side right" data-zone="2">
+    <div class="zone-label dim">Current Role</div>
+    <div class="zone-period">2024 – Present</div>
+    <h2 class="zone-title">GLS Group</h2>
+    <p class="zone-text">Group Graphic Designer at <span class="hl">EMEA-wide scale across 40+ countries</span>. Campaign key visuals, event assets, and presentation design. Building and maintaining <span class="hl">design standards across typography, color, and iconography</span>. Motion assets for digital campaigns and social across markets.</p>
+    <div class="zone-tags">
+        <span class="tag lm">40+ Countries</span>
+        <span class="tag lm">Brand Systems</span>
+        <span class="tag">Events</span>
+        <span class="tag">Motion</span>
+    </div>
+</div>
+
+<!-- Zone 3: DHL -->
+<div class="zone zone-side left" data-zone="3">
+    <div class="zone-label grn">Freelance</div>
+    <div class="zone-period">Feb 2024 – Aug 2024</div>
+    <h2 class="zone-title">DHL Supply<br>Chain</h2>
+    <p class="zone-text">Senior Graphic Designer. Campaign key visuals and production across <span class="hl">12+ markets and 26 locations</span>. Designed web pages, social/ads, email campaigns, and event signage. Launch campaign achieved <span class="hl">20% of targeted leads in month one</span>. Animated social content and campaign motion assets.</p>
+    <div class="zone-tags">
+        <span class="tag grn">12+ Markets</span>
+        <span class="tag grn">Multi-Channel</span>
+        <span class="tag">Web</span>
+        <span class="tag">Events</span>
+    </div>
+</div>
+
+<!-- Zone 4: Rituals -->
+<div class="zone zone-side right" data-zone="4">
+    <div class="zone-label dim">Full-time</div>
+    <div class="zone-period">Sep 2022 – Feb 2024</div>
+    <h2 class="zone-title">Rituals</h2>
+    <p class="zone-text">Visual Specialist. <span class="hl">In-store campaign design, packaging, and point-of-sale visuals</span> across global retail. Premium brand aesthetics translated into consistent visual execution. Key projects: <span class="hl">Hammam and Legend of the Dragon</span> seasonal campaigns. Luxury and lifestyle experience at scale.</p>
+    <div class="zone-tags">
+        <span class="tag lm">Luxury Brand</span>
+        <span class="tag lm">Packaging</span>
+        <span class="tag">In-Store</span>
+        <span class="tag">Campaigns</span>
+    </div>
+</div>
+
+<!-- Zone 5: HelloFresh -->
+<div class="zone zone-side left" data-zone="5">
+    <div class="zone-label grn">Contract</div>
+    <div class="zone-period">Apr 2022 – Sep 2022</div>
+    <h2 class="zone-title">HelloFresh</h2>
+    <p class="zone-text">Creative / DTP. <span class="hl">Led a team of three</span> managing recipe card design and print production across <span class="hl">Benelux and France</span>. Cross-functional collaboration with marketing, product, and development teams. Maintaining brand consistency across multi-market delivery.</p>
+    <div class="zone-tags">
+        <span class="tag grn">Team Lead</span>
+        <span class="tag grn">Cross-Functional</span>
+        <span class="tag">Benelux & France</span>
+    </div>
+</div>
+
+<!-- Zone 6: Valve & IKEA -->
+<div class="zone zone-side right" data-zone="6">
+    <div class="zone-label dim">Foundation</div>
+    <div class="zone-period">2013 – 2020</div>
+    <h2 class="zone-title">Agency &<br>In-House</h2>
+    <p class="zone-text"><span class="hl">Art Director at Valve Helsinki</span>: concept development, visual storytelling, and creative direction. <span class="hl">Graphic Artist at IKEA Group</span>: brand guidelines, campaigns, and sustainability initiatives. Plus five years across Helsinki agencies building deep expertise in <span class="hl">production, motion, and visual craft</span>.</p>
+    <div class="zone-tags">
+        <span class="tag lm">Art Direction</span>
+        <span class="tag lm">IKEA</span>
+        <span class="tag">Valve</span>
+        <span class="tag">Agency</span>
+    </div>
+</div>
+
+<!-- Zone 7: Capabilities -->
+<div class="zone zone-side left" data-zone="7">
+    <div class="zone-label grad">Capabilities</div>
+    <h2 class="zone-title">What I<br>Deliver</h2>
+    <p class="zone-text"><span class="hl">Motion graphics and animation</span> in After Effects, Premiere Pro, and Lottie. <span class="hl">3D content</span> with Blender and Cinema 4D. <span class="hl">Campaign visuals</span> across digital, social, print, and experiential. <span class="hl">Design systems</span> and brand guidelines. Full Figma and Adobe Creative Suite proficiency.</p>
+    <div class="zone-tags">
+        <span class="tag grn">After Effects</span>
+        <span class="tag lm">Blender</span>
+        <span class="tag grn">Premiere Pro</span>
+        <span class="tag lm">Cinema 4D</span>
+        <span class="tag">Figma</span>
+    </div>
+</div>
+
+<!-- Zone 8: Why AMF1 -->
+<div class="zone zone-side right" data-zone="8">
+    <div class="zone-label grad">Why AMF1</div>
+    <h2 class="zone-title">Built For<br>Speed</h2>
+    <p class="zone-text">Aston Martin F1 builds at the intersection of <span class="hl">luxury, sport, and technology</span>. A decade of bringing premium brand narratives to life through motion and visual design has prepared me for this exact challenge.<br><br>From EMEA-wide campaigns at GLS to luxury retail at Rituals, I bring the <span class="hl">creative vision, production speed, and attention to detail</span> that AMF1's Creative team demands. Motion graphics, 3D, animation, social content, event visuals. Ready for the grid.</p>
+</div>
+
+<!-- Zone 9: CTA -->
+<div class="zone zone-cta" data-zone="9">
+    <h2 class="cta-title">On The<br><span class="grad">Grid</span></h2>
+    <p class="cta-text">Ready to bring motion design, 3D, and visual storytelling to the Aston Martin F1 Creative team.</p>
+    <div class="cta-buttons">
+        <a href="https://definitelynotjan.github.io/Portfolio/" target="_blank" class="btn btn-primary">View Portfolio</a>
+        <a href="mailto:jan.lonnqvist@windowslive.com" class="btn btn-secondary">Get in Touch</a>
+    </div>
+</div>
+
+<div class="zone-marker"><span class="num">01</span><span id="zoneLabel">START</span></div>
+<div class="scroll-hint" id="scrollHint">Scroll<div class="scroll-line"></div></div>
+
+<div id="scroll-spacer"></div>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursorDot');
+const isMobile = /Mobi|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
+let cursorX = mouseX, cursorY = mouseY;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+document.querySelectorAll('a, .btn').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+});
+
+// ── LOADER: wait for 3D model to load, then reveal page ──
+const loader = document.getElementById('loader');
+const loaderFill = document.getElementById('loaderFill');
+const sfWrap = document.getElementById('sketchfab-wrap');
+const apiFrame = document.getElementById('api-frame');
+let modelLoaded = false;
+let fakeProgress = 0;
+
+// Simulate progress while waiting for iframe
+const progressInterval = setInterval(() => {
+    if (modelLoaded) {
+        fakeProgress = 100;
+    } else {
+        fakeProgress += (90 - fakeProgress) * 0.04;
+    }
+    loaderFill.style.width = Math.min(fakeProgress, 100) + '%';
+
+    if (fakeProgress >= 99.5) {
+        clearInterval(progressInterval);
+        loaderFill.style.width = '100%';
+        setTimeout(() => {
+            loader.classList.add('done');
+            sfWrap.classList.add('loaded');
+        }, 300);
+    }
+}, 100);
+
+apiFrame.addEventListener('load', () => { modelLoaded = true; });
+
+// ── PARTICLE FX CANVAS ──
+const fxCanvas = document.getElementById('fx-canvas');
+const ctx = fxCanvas.getContext('2d');
+fxCanvas.width = innerWidth;
+fxCanvas.height = innerHeight;
+
+const particles = [];
+for (let i = 0; i < 120; i++) {
+    particles.push({
+        x: Math.random() * fxCanvas.width,
+        y: Math.random() * fxCanvas.height,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        size: Math.random() * 2 + 0.5,
+        opacity: Math.random() * 0.3 + 0.05,
+        color: i % 5 === 0 ? '#006F62' : i % 7 === 0 ? '#CEDC00' : '#ffffff'
+    });
+}
+
+// ── SCROLL ──
+let scroll = 0, targetScroll = 0;
+const scrollHeight = document.getElementById('scroll-spacer').offsetHeight - innerHeight;
+const zones = document.querySelectorAll('.zone');
+const zoneLabel = document.getElementById('zoneLabel');
+const scrollHint = document.getElementById('scrollHint');
+const progressBar = document.getElementById('progressBar');
+const zoneNames = ['START', 'MOTION', 'GLS GROUP', 'DHL', 'RITUALS', 'HELLOFRESH', 'FOUNDATION', 'CAPABILITIES', 'WHY AMF1', 'CONNECT'];
+const zoneThresholds = [0, 0.08, 0.17, 0.27, 0.37, 0.47, 0.57, 0.67, 0.78, 0.90];
+let currentZone = 0;
+
+window.addEventListener('scroll', () => { targetScroll = scrollY / scrollHeight; }, { passive: true });
+window.scrollToZone = function(i) { window.scrollTo({ top: zoneThresholds[i] * scrollHeight, behavior: 'smooth' }); };
+
+// ── ANIMATION LOOP ──
+function animate() {
+    requestAnimationFrame(animate);
+    scroll += (targetScroll - scroll) * 0.06;
+
+    // Cursor
+    if (!isMobile) {
+        cursorX += (mouseX - cursorX) * 0.1;
+        cursorY += (mouseY - cursorY) * 0.1;
+        cursor.style.left = cursorX + 'px';
+        cursor.style.top = cursorY + 'px';
+        cursorDot.style.left = mouseX + 'px';
+        cursorDot.style.top = mouseY + 'px';
+    }
+
+    // Progress
+    progressBar.style.width = (scroll * 100) + '%';
+
+    // Zones
+    let newZone = 0;
+    for (let i = zoneThresholds.length - 1; i >= 0; i--) {
+        if (scroll >= zoneThresholds[i] - 0.03) { newZone = i; break; }
+    }
+    if (newZone !== currentZone) {
+        currentZone = newZone;
+        zoneLabel.textContent = zoneNames[currentZone];
+    }
+    zones.forEach((z, i) => z.classList.toggle('active', i === currentZone));
+    scrollHint.classList.toggle('hidden', scroll > 0.03);
+    document.querySelector('.zone-marker .num').textContent = String(currentZone + 1).padStart(2, '0');
+
+    // Particle FX
+    ctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = fxCanvas.width;
+        if (p.x > fxCanvas.width) p.x = 0;
+        if (p.y < 0) p.y = fxCanvas.height;
+        if (p.y > fxCanvas.height) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.opacity;
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+animate();
+
+window.addEventListener('resize', () => {
+    fxCanvas.width = innerWidth;
+    fxCanvas.height = innerHeight;
+});
+</script>
+</body>
+</html>
